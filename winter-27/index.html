@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#26020e">
+<title>乐乐 &amp; 雪儿 · 十二颗葡萄，十二个月的好运</title>
+<link rel="preload" as="image" href="art/winter.webp">
+<link rel="preload" as="image" href="art/parts.webp">
+<link rel="preload" as="font" href="fonts/snow.woff" type="font/woff" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='54' font-size='56' fill='%23ffd385'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:SnowSerif;src:url('fonts/snow.woff') format('woff');font-weight:400;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body,html{margin:0;overflow:hidden;user-select:none;overscroll-behavior:none;width:100%;height:100%;background:#24010d}
+body{font-family:SnowSerif,serif;color:#ffeacf}
+main{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#ambient{position:absolute;inset:0;background:url(art/winter.webp) center/100% 100%;filter:blur(22px)}
+#ambient:after{content:"";position:absolute;inset:0;background:#18041588}
+#stage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 120px #2e000b55}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{position:absolute;border:none;outline-offset:1px;padding:0;appearance:none;background:transparent;color:transparent;cursor:pointer;min-height:38px;min-width:38px;border-radius:44px}
+button:focus-visible{outline:2px solid #ffce80}
+#sound{right:1.9%;top:6.9%;width:6%;height:10%;transform:translateY(-50%)}
+#sound.wide{width:18%}
+#action{right:3.1%;bottom:10.7%;width:21%;height:9%;transform:translateY(50%)}
+#prepare{right:23.2%;bottom:10.7%;width:17.8%;height:9%;transform:translateY(50%)}
+#kitten{left:68%;top:73.3%;width:9%;height:13%}
+#load{position:absolute;inset:0;display:grid;place-items:center;letter-spacing:.22em;color:#ffe9c9;pointer-events:none;background:#310512;transition:opacity .55s}
+.ready #load{opacity:0}
+#night[hidden],button[hidden]{display:none}
+</style>
+</head>
+<body><main>
+<div id="ambient"></div>
+<div id="stage">
+<canvas id="night" width="1672" height="941" role="img" aria-label="乐乐和雪儿一起守候新年的钟声"></canvas>
+<button id="sound" aria-label="开启钟声" class="wide"></button>
+<button id="action" aria-label="摸摸小猫"></button>
+<button id="prepare" aria-label="准备葡萄"></button>
+<button id="kitten" aria-label="小猫"></button>
+</div>
+<div id="load">乐乐 &amp; 雪儿</div>
+</main>
+<script src="art/parts.js"></script>
+<script src="clock.js"></script>
+<script src="fireworks.js"></script>
+<script src="wishes.js"></script>
+<script src="vine.js"></script>
+<script src="table.js"></script>
+<script src="toys.js"></script>
+<script src="scene.js"></script>
+<script src="main.js"></script>
+</body></html>
