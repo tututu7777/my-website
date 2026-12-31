@@ -1,6 +1,7 @@
 (function(){
 'use strict'
 const W=1672,H=941,TAU=Math.PI*2,{min,max,sin,cos,exp,sqrt,pow,PI}=Math
+const wish='祝我们平安、开心、越来越好'
 const sat=x=>max(0,min(1,x)),ease=(a,b,x)=>{const u=sat((x-a)/(b-a));return u*u*(3-2*u)}
 const gate=(a,b,c,d,t)=>ease(a,b,t)*(1-ease(c,d,t))
 let seed=20270101
@@ -140,11 +141,15 @@ window.SnowScene=(canvas,sky,parts)=>{
       c.restore()
     }
     // Each brush line is revealed under a moving, feathered light.
-    for(let [name,start,duration] of [['zero',.53,.83],['greeting',.85,1.67],['pen',10.7,1.03]]){
+    const atMidnight=1-ease(5.72,6.36,t)
+    for(let [name,start,duration] of [['zero',.53,.83],['greeting',.85,1.67],['pen',9.08,1.22]]){
        let p=ease(start,start+duration,t);if(!p)continue
+       if(name==='zero'&&!atMidnight)continue
        const [x,y,w,h,l,top]=PARTS[name];c.save()
        let cw=(w+110)*p-55
        c.globalAlpha=ease(0,.18,p)
+       if(name==='zero')c.globalAlpha*=atMidnight
+       if(name==='pen')c.translate(1,30)
        const dy=7*(1-p)*(1-p)
        if(name==='greeting'){c.shadowBlur=14;c.shadowColor='#ffa6488a'}
        if(p<1){
@@ -163,30 +168,54 @@ window.SnowScene=(canvas,sky,parts)=>{
        }
        c.restore()
     }
-    c.save();c.textAlign='center';c.textBaseline='middle';c.letterSpacing='2px'
-    for(let [line,y,beg,sz,first] of [
-     ['听说吃下十二颗葡萄，',497,2.36,33,true],
-     ['就能拥有十二个月的好运。',558,3.55,33,true],
-     ['可是雪儿，',470,6.2,30,false],
-     ['我这一年最大的幸运，就是有你。',523,7.32,32,false],
-     ['往后的每一年，也都想和你一起跨。',576,9.22,30,false]
-    ]){
-      const u=ease(beg,beg+1.24,t)
-      if(!u)continue
-      c.globalAlpha=u*(first?1-ease(5.72,6.45,t):1)
-      c.fillStyle=beg===7.32?'#ffdf91':'#fff2d6'
-      c.shadowColor='#6b0c0b';c.shadowBlur=8;c.font=sz+'px SnowSerif,serif'
-      c.fillText(line,445,y+14*(1-u),657)
+    c.save();c.textAlign='center';c.textBaseline='middle'
+    if(atMidnight>0){
+      c.letterSpacing='2px';c.font='33px SnowSerif,serif'
+      c.fillStyle='#fff2d6';c.shadowColor='#6b0c0b';c.shadowBlur=8
+      for(let [line,y,beg] of [['听说吃下十二颗葡萄，',497,2.36],['就能拥有十二个月的好运。',558,3.55]]){
+        const u=ease(beg,beg+1.24,t)
+        if(u>0){c.globalAlpha=u*atMidnight;c.fillText(line,445,y+14*(1-u),657)}
+      }
+    }
+    // The midnight clock dissolves into the year on the final keepsake.
+    const year=ease(6.03,6.99,t),message=ease(6.24,7.72,t)
+    if(year>0){
+      c.globalAlpha=year;c.font='italic 53px SnowSerif,serif'
+      c.letterSpacing='6px';c.fillStyle='#ffe8b3'
+      c.fillText('2027',448,212+8*(1-year))
+      for(const d of [-1,1]){
+        const x=445+d*92
+        const rule=c.createLinearGradient(x,0,x+d*83,0)
+        rule.addColorStop(0,'#ffe3a9');rule.addColorStop(1,'#ffce7900')
+        c.fillStyle=rule;c.fillRect(x,216,d*83*year,1.6)
+        stamp(star,x,216,18,.84)
+      }
+    }
+    if(message>0){
+      c.globalAlpha=message;c.letterSpacing='3px'
+      c.font='41px SnowSerif,serif';c.fillStyle='#fff0c9'
+      c.shadowColor='#5b0017';c.shadowBlur=9
+      c.fillText(wish,446,509+15*(1-message),650)
     }
     c.restore()
+    // Sign with the same hand lettering as the opening, then draw the heart.
+    const signed=ease(7.65,9.14,t)
+    if(signed>0){
+      const [x,y,w]=PARTS.names
+      c.save();c.translate(445,587+10*(1-signed));c.scale(.88,.88)
+      c.globalAlpha=signed
+      c.drawImage(parts,x,y,w,68,-126,-34,w,68)
+      stamp(star,125,-12,41,.4+.37*sin(tm*3))
+      c.restore()
+    }
     c.save();c.globalCompositeOperation='lighter'
-    for(let [x,y,j]of [[151,394,1],[650,291,3],[697,373,2],[439,603,10.9]]) {
-       const p=max(0,sin(tm*2.45+j*3))**12*(j>10?ease(11,12,t):ease(2,5.9,t))
+    for(let [x,y,j]of [[151,394,1],[650,291,3],[697,373,2],[440,633,10.9]]) {
+       const p=max(0,sin(tm*2.45+j*3))**12*(j>10?ease(10,11,t):ease(2,5.9,t))
        stamp(star,x,y,62*p,p*.95)
     }
     c.restore()
  }
- return function paint({t,tm,petAge=20,mode='on',extras=[],demo=false,prepAge=-100}){
+ return function paint({t,tm,petAge=20,mode='on',extras=[],demo=false,prepAge=-100,clean=false}){
     const pad=canvas.padX||0, top=canvas.padY||0, dx=.56*pad
     c.setTransform(canvas.width/(W+2*pad),0,0,canvas.height/(H+2*top),0,0)
     c.translate(pad,top)
@@ -238,10 +267,11 @@ window.SnowScene=(canvas,sky,parts)=>{
     c.restore()
     atmosphere(t,tm,true)
     if(ft>=0)afterglow(ft,tm)
-    c.save();c.translate(-dx,0);tex('names')
+    c.save();c.translate(-dx,0)
+    c.save();c.globalAlpha=1-ease(6.74,7.86,ft);tex('names')
     c.save();c.globalCompositeOperation='lighter';stamp(star,294,38,43,.43+.4*sin(tm*3))
-    c.restore()
-    c.translate(2*dx,0);speaker(c,mode,tm)
+    c.restore();c.restore()
+    c.translate(2*dx,0);if(!clean)speaker(c,mode,tm)
     if(t< -15){c.save();c.globalAlpha=1-ease(-15.6,-15,t);button(c,'摸摸小猫',gate(-.04,.06,.11,.33,petAge));c.restore()}
     if(t< -15&&elapsed<.54){
        c.save();c.translate(-310,0);c.globalAlpha=(1-ease(-15.6,-15,t))*(1-ease(.04,.54,elapsed))
@@ -258,4 +288,5 @@ window.SnowScene=(canvas,sky,parts)=>{
     c.restore()
  }
 }
+window.SnowScene.wish=wish
 })()

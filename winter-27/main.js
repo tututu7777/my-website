@@ -170,7 +170,9 @@ function tick(){
  screen.style.cursor=s.t>=37||mode==='demo'?'pointer':'default'
  const sec=Math.ceil(-s.t)
  if(last!==sec){
-    screen.setAttribute('aria-label',sec>0?'乐乐和雪儿，距离新年还有'+Math.floor(sec/3600)+'小时'+Math.floor(sec/60)%60+'分'+sec%60+'秒':'乐乐和雪儿，十二颗葡萄，十二个月的好运。')
+    const label=sec>0?'乐乐和雪儿，距离新年还有'+Math.floor(sec/3600)+'小时'+Math.floor(sec/60)%60+'分'+sec%60+'秒':
+      s.t>=44?'2027，新年快乐。'+SnowScene.wish+'。乐乐和雪儿。':'乐乐和雪儿，十二颗葡萄，十二个月的好运。'
+    screen.setAttribute('aria-label',label)
     last=sec
  }
  frame=requestAnimationFrame(tick)
