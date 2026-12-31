@@ -74,6 +74,12 @@ function speaker(c,mode,time){
 }
 window.SnowScene=(canvas,sky,parts)=>{
  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:location.search.includes('export=1')})
+ // Some in-app browsers have Canvas 2D but lack the newer roundRect method.
+ if(!c.roundRect)c.roundRect=function(x,y,w,h,r){
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r)
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r)
+    this.arcTo(x,y,x+w,y,r);this.closePath()
+ }
  const wipe=document.createElement('canvas');wipe.width=660;wipe.height=220
  const brush=wipe.getContext('2d')
  const tex=(key)=>{const [x,y,w,h,l,t]=PARTS[key];c.drawImage(parts,x,y,w,h,l,t,w,h)}

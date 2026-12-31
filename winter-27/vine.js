@@ -40,7 +40,7 @@
     for(let i=0;i<180;i++){
       const t=i/180,u=1-t;
       const [x,y]=a.map((p,j)=>u*u*u*p+3*t*u*u*b[j]+3*t*t*u*c[j]+t*t*t*d[j]);
-      const prev=outline.at(-1);
+      const prev=outline[outline.length-1];
       outline.push([x,y,prev?prev[2]+hypot(x-prev[0],y-prev[1]):0]);
     }
   }

@@ -33,22 +33,32 @@ function fit(){
 }
 fit();addEventListener('resize',fit)
 const names=['winter','uvas','cat','burst']
-const sounds=Object.fromEntries(names.map(k=>{
- const a=new Audio('sound/'+k+'.mp3')
- a.loop=k==='winter';a.preload='auto';a.load()
- return [k,a]
-}))
+const useWebAudio=location.protocol!=='file:'&&!capture&&(window.AudioContext||window.webkitAudioContext)
+const sounds={}
+for (const k of names){
+ const a=new Audio()
+ a.preload=useWebAudio?'none':'auto'
+ a.src='sound/'+k+'.mp3'
+ a.loop=k==='winter';sounds[k]=a
+}
 // Web Audio ties each event to the same monotonic clock as the visuals.
 // Direct file opening also works without a web server via HTMLMediaElement.
-let ac,master,amb,track,when=NaN,clips={},lastCat,active=new Set()
-if(location.protocol!=='file:'&&!capture&&(window.AudioContext||window.webkitAudioContext)){
+let ac,master,amb,track,clips={},lastCat,active=new Set()
+let clockAt=0,position=0,rate=1
+function loadClip(k,retry=true){
+ fetch(sounds[k].src).then(r=>{
+   if(!r.ok)throw Error('Audio unavailable')
+   return r.arrayBuffer()
+ }).then(a=>ac.decodeAudioData(a)).then(b=>clips[k]=b).catch(()=>{
+   if(retry)setTimeout(()=>loadClip(k,false),800)
+   else {sounds[k].preload='auto';sounds[k].load()}
+ })
+}
+if(useWebAudio){
  try{
    ac=new (window.AudioContext||window.webkitAudioContext)()
    master=ac.createGain();master.connect(ac.destination)
-   for(const k of names){
-     fetch(sounds[k].src).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(b=>clips[k]=b)
-       .catch(()=>{})
-   }
+   for(const k of names)loadClip(k)
  }catch{ac=null}
 }
 function play(key,offset=0,delay=0){
@@ -70,7 +80,7 @@ function stop(s){if(!s)return;try{s.pause?s.pause():s.stop()}catch{}}
 function quiet(){
  for(let s of active)stop(s)
  for(let a of Object.values(sounds))a.pause()
- amb=track=null;when=NaN
+ amb=track=null
 }
 function setSound(on){
  mode=on?'on':'off'
@@ -84,10 +94,54 @@ function sync(t,tm){
  if(!amb)amb=play('winter',tm%35)
  const lookahead=ac&&clips.uvas?1.5:0
  if(age< -lookahead||age>=67){if(track){stop(track);track=null}return}
- if(!track||Math.abs((ac?ac.currentTime:tm)-when-age)>.18){
-   stop(track);track=play('uvas',Math.max(age,0),Math.max(0,-age))
-   when=(ac?ac.currentTime:tm)-age
+ // Audio hardware and wall time may advance at slightly different rates.
+ // Follow small differences continuously, without seeking through a strike.
+ // A suspended tab or an actual clock jump still seeks to the right moment.
+ if(track&&track.buffer){
+   const elapsed=ac.currentTime-clockAt
+   const played=position+elapsed*rate
+   const delta=age-played
+   if(Math.abs(delta)<.22){
+     if(elapsed>=.25&&age>=0){
+       clockAt=ac.currentTime;position=played
+       rate=1+Math.max(-.009,Math.min(.009,delta*.45))
+       track.playbackRate.value=rate
+     }
+     return
+   }
+ }else if(track){
+   if(!clips.uvas){
+     if(track.readyState>=1&&Math.abs(age-track.currentTime)>.3){
+       try{track.currentTime=Math.max(0,age)}catch{}
+     }
+     return
+   }
  }
+ stop(track);track=play('uvas',Math.max(age,0),Math.max(0,-age))
+ clockAt=ac?ac.currentTime:tm;position=age;rate=1
+}
+// Only keep the screen awake for the final three minutes and the celebration,
+// on supported devices after a tap. Release immediately on leaving the page.
+let lock=null,asking=false,wanted=false,nextTry=0
+async function requestLock(){
+ try{
+   const handle=await navigator.wakeLock.request('screen')
+   if(wanted&&!document.hidden)lock=handle
+   else await handle.release()
+ }catch{
+   // Power-saving mode and some embedded browsers reject wake locks.
+ }finally{asking=false}
+}
+function stayAwake(on){
+ wanted=on
+ if(!on){
+   if(lock){lock.release().catch(()=>{});lock=null}
+   nextTry=0
+   return
+ }
+ if(!('wakeLock' in navigator)||asking||(lock&&!lock.released)||now()<nextTry)return
+ asking=true;nextTry=now()+30
+ requestLock()
 }
 function state(){
  const n=now(),tm=n-origin
@@ -102,6 +156,7 @@ function state(){
 function tick(){
  if(document.hidden)return
  let s=state()
+ stayAwake((mode==='on'||mode==='off')&&s.t>=-180&&s.t<55)
  sync(s.t,s.tm)
  paint(s)
 
@@ -153,7 +208,7 @@ main.addEventListener('click',click)
 document.addEventListener('visibilitychange',()=>{
  if(!started||capture)return
  cancelAnimationFrame(frame)
- if(document.hidden)quiet()
+ if(document.hidden){quiet();stayAwake(false)}
  else {if(ac&&mode==='on')ac.resume().catch(()=>{});tick()}
 })
 function read(name){const im=new Image();im.src='art/'+name+'.webp';return im.decode().then(()=>im)}
